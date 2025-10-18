@@ -1,0 +1,28 @@
+# env & secrets
+!.env
+!.env.*          # нпр. .env.prod, .env.dev
+!.env.example   # шаблон са празним вредностима
+
+# docker volumes / runtime data
+data/
+volumes/
+#uploads/
+db/
+postgres/
+mysql/
+redis/
+storage/
+node_modules/
+extensions/node_modules/
+
+# logs
+*.log
+logs/
+directus.log
+
+# misc
+.DS_Store
+.idea
+.vscode
+
+agregator-frontend/

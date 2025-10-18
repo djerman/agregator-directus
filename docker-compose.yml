@@ -1,0 +1,71 @@
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: ${PROJECT_NAME}_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  directus:
+    image: directus/directus:latest
+    container_name: ${PROJECT_NAME}_directus
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      KEY: ${DIRECTUS_KEY}
+      SECRET: ${DIRECTUS_SECRET}
+      DB_CLIENT: "pg"
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      WEBSOCKETS_ENABLED: "true"
+      PUBLIC_URL: ${PUBLIC_URL}
+      STORAGE_LOCATIONS: ${STORAGE_LOCATIONS}
+      STORAGE_LOCAL_DRIVER: ${STORAGE_LOCAL_DRIVER}
+      STORAGE_LOCAL_ROOT: ${STORAGE_LOCAL_ROOT}
+      STORAGE_LOCAL_PUBLIC_URL: ${STORAGE_LOCAL_PUBLIC_URL}
+      # Ako ćeš koristiti domen + reverse proxy, kasnije dodaj:
+      # PUBLIC_URL: "https://tvoj-domen.example.com"
+      # CORS_ENABLED: "true"
+      # CORS_ORIGIN: "https://tvoj-front.example.com"
+    ports:
+      - "${DIRECTUS_PORT}:8055"
+    volumes:
+      - ./uploads:/directus/uploads
+      - ./extensions:/directus/extensions
+    restart: unless-stopped
+    
+  frontend:
+    build:
+      context: ./agregator-frontend        # <-- овај фолдер ће постојати кад клонујемо фронтенд репо
+      dockerfile: Dockerfile
+    container_name: ${PROJECT_NAME}_frontend
+    restart: unless-stopped
+    env_file:
+      - ./agregator-frontend/.env.docker   # DIRECTUS_BASE_URL=http://directus:8055, итд.
+    ports:
+      - "80:3000"                # корисници иду на 80, унутра Next ради на 3000
+    depends_on:
+      - directus
+    networks:
+      - default
+
+volumes:
+  db_data:
